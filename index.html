@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word2Vec (Skip-Gram) — Interactive demo</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --input-color: #16a34a;
+      --input-bg: #f0fdf4;
+      --input-border: #86efac;
+
+      --hidden-color: #2563eb;
+      --hidden-bg: #eff6ff;
+      --hidden-border: #93c5fd;
+
+      --output-color: #9333ea;
+      --output-bg: #faf5ff;
+      --output-border: #d8b4fe;
+
+      --accent: #f59e0b;
+      --accent-bg: #fffbeb;
+      --accent-border: #fcd34d;
+
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 {
+      font-size: 1.6rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .title-group p {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      margin-top: 3px;
+    }
+
+    .dim-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Controls bar */
+    .controls-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-soft);
+    }
+
+    .word-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .word-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .word-btn:hover {
+      border-color: var(--input-color);
+      background: var(--input-bg);
+    }
+
+    .word-btn.active {
+      background: var(--input-color);
+      border-color: var(--input-color);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+    }
+
+    .dim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    select {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-wrap input {
+      accent-color: var(--input-color);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(350px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fcfdff;
+    }
+
+    .card-header h2 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .hint-badge {
+      font-size: 0.77rem;
+      color: var(--text-soft);
+      background: var(--surface-alt);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    /* Diagram SVG container */
+    .diagram-wrap {
+      padding: 12px 14px 16px;
+      position: relative;
+    }
+
+    svg#network-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .neuron-group {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .neuron-group:hover .neuron-circle {
+      filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.35));
+    }
+
+    .neuron-circle {
+      transition: fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .edge-line {
+      transition: stroke 0.2s ease, stroke-opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .diagram-note {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    /* Inspector Panel */
+    .inspector-body {
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .selected-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--hidden-border);
+      background: var(--hidden-bg);
+    }
+
+    .selected-header.layer-input {
+      border-color: var(--input-border);
+      background: var(--input-bg);
+    }
+
+    .selected-header.layer-hidden {
+      border-color: var(--hidden-border);
+      background: var(--hidden-bg);
+    }
+
+    .selected-header.layer-output {
+      border-color: var(--output-border);
+      background: var(--output-bg);
+    }
+
+    .selected-title {
+      font-size: 1rem;
+      font-weight: 750;
+    }
+
+    .selected-sub {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .value-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      white-space: nowrap;
+    }
+
+    .section-title {
+      font-size: 0.74rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+
+    .formula-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.7;
+      overflow-x: auto;
+    }
+
+    .formula-box .f-muted {
+      color: #94a3b8;
+    }
+
+    .formula-box .f-zero {
+      color: #64748b;
+      text-decoration: line-through;
+      text-decoration-color: #475569;
+    }
+
+    .formula-box .f-active {
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .formula-box .f-hidden {
+      color: #60a5fa;
+      font-weight: 700;
+    }
+
+    .formula-box .f-output {
+      color: #c084fc;
+      font-weight: 700;
+    }
+
+    .formula-box .f-accent {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .formula-divider {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.22);
+      margin: 8px 0;
+    }
+
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .param-item {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      font-size: 0.84rem;
+      padding: 7px 10px;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .param-sym {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.83rem;
+      color: var(--text);
+      min-width: 72px;
+      flex-shrink: 0;
+    }
+
+    .param-desc {
+      color: var(--text-muted);
+      font-size: 0.83rem;
+    }
+
+    .insight-callout {
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.84rem;
+      color: #78350f;
+    }
+
+    .insight-callout strong {
+      color: #92400e;
+    }
+
+    code.inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84em;
+      background: var(--surface-alt);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="title-group">
+        <h1>Word2Vec (Skip-Gram) — Interactive demo</h1>
+        <p>Predict surrounding <strong>context words</strong> from a single <strong>center word</strong>.</p>
+      </div>
+      <div class="dim-summary" id="dim-summary">
+        <!-- Populated dynamically -->
+      </div>
+    </header>
+
+    <!-- Interactive Controls -->
+    <div class="controls-bar">
+      <div class="control-group">
+        <span class="control-label">Center Word (Input x)</span>
+        <div class="word-buttons" id="word-buttons">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="dim-controls">
+        <label class="select-wrap">
+          Vocab Size (V):
+          <select id="vocab-select">
+            <option value="500">500</option>
+            <option value="1000">1,000</option>
+            <option value="10000" selected>10,000</option>
+            <option value="50000">50,000</option>
+          </select>
+        </label>
+
+        <label class="select-wrap">
+          Embedding Size (N):
+          <select id="embed-select">
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="300" selected>300</option>
+            <option value="768">768</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Content: Diagram + Neuron Formula Inspector -->
+    <div class="main-grid">
+      <!-- Network Diagram -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Network Architecture &amp; Dimensions</h2>
+          <span class="hint-badge">Click any neuron to inspect its formula</span>
+        </div>
+        <div class="diagram-wrap">
+          <svg id="network-svg" viewBox="0 0 820 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Word2Vec Skip-Gram Neural Network Diagram">
+            <defs>
+              <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#cbd5e1" />
+              </marker>
+              <marker id="arrow-base" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#94a3b8" />
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#16a34a" />
+              </marker>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
+              </marker>
+              <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#9333ea" />
+              </marker>
+              <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706" />
+              </marker>
+            </defs>
+
+            <!-- Layer background columns -->
+            <g id="layer-backgrounds"></g>
+            <!-- Weight matrix labels -->
+            <g id="matrix-labels"></g>
+            <!-- Edges -->
+            <g id="edges-layer"></g>
+            <!-- Neurons -->
+            <g id="neurons-layer"></g>
+            <!-- Edge weight callout -->
+            <g id="edge-callout-layer"></g>
+            <!-- Layer titles and size brackets -->
+            <g id="layer-annotations">            </g>
+          </svg>
+          <p class="diagram-note">
+            <strong>After training:</strong> keep only <strong>W</strong> (each row is a word's embedding). Discard <strong>W'</strong> and the softmax layer, since they were only needed to train W.
+          </p>
+        </div>
+      </section>
+
+      <!-- Neuron Formula & Parameter Inspector -->
+      <aside class="card">
+        <div class="card-header">
+          <h2>Neuron Formula &amp; Parameters</h2>
+          <span class="hint-badge" id="inspector-badge">Hidden Layer</span>
+        </div>
+        <div class="inspector-body" id="inspector-body">
+          <!-- Populated dynamically -->
+        </div>
+      </aside>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // Concrete Toy Model Data (illustrative trained-like weights & embeddings)
+    // =========================================================================
+    const VOCAB_SAMPLE = [
+      { idx: 0, symbol: "x₁", outSymbol: "y₁", word: "king",  posLabel: "1" },
+      { idx: 1, symbol: "x₂", outSymbol: "y₂", word: "queen", posLabel: "2" },
+      { idx: 2, symbol: "x₃", outSymbol: "y₃", word: "dog",   posLabel: "3" },
+      { idx: 3, symbol: "x₄", outSymbol: "y₄", word: "cat",   posLabel: "4" },
+      { idx: 4, symbol: "x_V", outSymbol: "y_V", word: "zebra", posLabel: "V" }
+    ];
+
+    const HIDDEN_SAMPLE = [
+      { idx: 0, symbol: "h₁", posLabel: "1" },
+      { idx: 1, symbol: "h₂", posLabel: "2" },
+      { idx: 2, symbol: "h₃", posLabel: "3" },
+      { idx: 3, symbol: "h_N", posLabel: "N" }
+    ];
+
+    // Rows of W (V x N) for our 5 representative words across 4 representative hidden dims.
+    // Notice "king" & "queen" share similar vectors; "dog" & "cat" share similar vectors!
+    const W_SAMPLE = [
+      //  h1     h2     h3     hN
+      [  0.82,  0.64, -0.31,  0.45 ], // king
+      [  0.79,  0.58, -0.26,  0.41 ], // queen
+      [ -0.52,  0.19,  0.84, -0.37 ], // dog
+      [ -0.48,  0.24,  0.79, -0.33 ], // cat
+      [ -0.35, -0.61,  0.52,  0.71 ]  // zebra
+    ];
+
+    // Columns of W' (N x V) — context vectors for the 5 representative output words.
+    // Stored as W_PRIME[hiddenIdx][outputIdx]
+    const W_PRIME_SAMPLE = [
+      // king   queen   dog    cat    zebra
+      [  0.35,  1.28, -0.65, -0.60, -0.40 ], // from h1
+      [  0.30,  1.05,  0.15,  0.20, -0.85 ], // from h2
+      [ -0.30, -0.45,  1.35,  1.25,  0.60 ], // from h3
+      [  0.25,  0.72, -0.45, -0.40,  1.10 ]  // from hN
+    ];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      V: 10000,
+      N: 300,
+      activeInputIdx: 0, // "king"
+      selectedNeuron: { layer: "hidden", idx: 1 } // Start with h2 selected so students immediately see a hidden neuron formula!
+    };
+
+    // =========================================================================
+    // Formatting Helpers
+    // =========================================================================
+    function fmtInt(n) {
+      return n.toLocaleString("en-US");
+    }
+
+    function fmtNum(n, digits = 2) {
+      const s = n.toFixed(digits);
+      return n >= 0 ? s : s;
+    }
+
+    function fmtSigned(n, digits = 2) {
+      return (n >= 0 ? "+" : "") + n.toFixed(digits);
+    }
+
+    function fmtParams(n) {
+      if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+      return String(n);
+    }
+
+    // Compute hidden vector h (equals row k of W) and illustrative output probabilities
+    function computeForwardPass() {
+      const k = state.activeInputIdx;
+      const h = W_SAMPLE[k]; // length 4
+
+      // Raw dot products (logits) for the 5 visible output neurons
+      const logits = VOCAB_SAMPLE.map((_, outIdx) => {
+        let sum = 0;
+        for (let j = 0; j < HIDDEN_SAMPLE.length; j++) {
+          sum += h[j] * W_PRIME_SAMPLE[j][outIdx];
+        }
+        // Slight boost so context word pairs (king<->queen, dog<->cat) clearly stand out
+        if (k === 0 && outIdx === 1) sum += 0.9;
+        if (k === 1 && outIdx === 0) sum += 1.4;
+        if (k === 2 && outIdx === 3) sum += 0.7;
+        if (k === 3 && outIdx === 2) sum += 0.75;
+        if (k === outIdx) sum -= 0.7; // A word rarely predicts itself as immediate neighbor
+        return sum;
+      });
+
+      // Softmax over our 5 displayed words + a background mass representing the other (V - 5) words
+      const exps = logits.map(z => Math.exp(z));
+      const hiddenRestMass = 4.2; // represents sum of exp(z_m) over the remaining V-5 words (scaled for display)
+      const denom = exps.reduce((a, b) => a + b, 0) + hiddenRestMass;
+      const probs = exps.map(e => e / denom);
+
+      return { h, logits, probs, denom };
+    }
+
+    // =========================================================================
+    // SVG Geometry
+    // =========================================================================
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    const LAYOUT = {
+      inputX: 155,
+      hiddenX: 410,
+      outputX: 665,
+      radius: 23,
+      // 4 top neurons, ellipsis gap, 1 bottom neuron
+      inputY:  [98, 168, 238, 308, 412],
+      hiddenY: [132, 206, 280, 384],
+      outputY: [98, 168, 238, 308, 412],
+      inputEllipsisY:  360,
+      hiddenEllipsisY: 332,
+      outputEllipsisY: 360
+    };
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    // =========================================================================
+    // Render Header Summary Pills & Controls
+    // =========================================================================
+    function renderSummary() {
+      const paramsW = state.V * state.N;
+      const totalParams = paramsW * 2;
+      const summary = document.getElementById("dim-summary");
+      summary.innerHTML = `
+        <span class="pill"><span class="dot" style="background:var(--input-color)"></span>Input: ${fmtInt(state.V)}</span>
+        <span class="pill"><span class="dot" style="background:var(--hidden-color)"></span>Hidden: ${fmtInt(state.N)}</span>
+        <span class="pill"><span class="dot" style="background:var(--output-color)"></span>Output: ${fmtInt(state.V)}</span>
+        <span class="pill">Total Weights: ${fmtParams(totalParams)}</span>
+      `;
+    }
+
+    function renderWordButtons() {
+      const container = document.getElementById("word-buttons");
+      container.innerHTML = "";
+      VOCAB_SAMPLE.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "word-btn" + (idx === state.activeInputIdx ? " active" : "");
+        btn.textContent = `"${item.word}" (${item.symbol})`;
+        btn.addEventListener("click", () => {
+          state.activeInputIdx = idx;
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // Render Interactive SVG Network Diagram
+    // =========================================================================
+    function renderDiagram() {
+      const { h, probs } = computeForwardPass();
+      const sel = state.selectedNeuron;
+      const k = state.activeInputIdx;
+
+      const bgG = document.getElementById("layer-backgrounds");
+      const matG = document.getElementById("matrix-labels");
+      const edgeG = document.getElementById("edges-layer");
+      const nodeG = document.getElementById("neurons-layer");
+      const calloutG = document.getElementById("edge-callout-layer");
+      const annG = document.getElementById("layer-annotations");
+
+      bgG.innerHTML = "";
+      matG.innerHTML = "";
+      edgeG.innerHTML = "";
+      nodeG.innerHTML = "";
+      calloutG.innerHTML = "";
+      annG.innerHTML = "";
+
+      // 1. Subtle Layer Columns
+      const cols = [
+        { x: LAYOUT.inputX - 74, w: 148, fill: "#f0fdf4", stroke: "#bbf7d0" },
+        { x: LAYOUT.hiddenX - 66, w: 132, fill: "#eff6ff", stroke: "#bfdbfe" },
+        { x: LAYOUT.outputX - 74, w: 148, fill: "#faf5ff", stroke: "#e9d5ff" }
+      ];
+      cols.forEach(c => {
+        bgG.appendChild(createSvgEl("rect", {
+          x: c.x, y: 66, width: c.w, height: 384, rx: 16,
+          fill: c.fill, stroke: c.stroke, "stroke-width": 1.2, "fill-opacity": 0.65
+        }));
+      });
+
+      // 2. Weight Matrix Labels between layers
+      const wX = (LAYOUT.inputX + LAYOUT.hiddenX) / 2;
+      const wpX = (LAYOUT.hiddenX + LAYOUT.outputX) / 2;
+
+      function addMatrixBadge(cx, title, dims, subtitle, highlight) {
+        const g = createSvgEl("g");
+        g.appendChild(createSvgEl("rect", {
+          x: cx - 64, y: 8, width: 128, height: 48, rx: 9,
+          fill: highlight ? "#fffbeb" : "#ffffff",
+          stroke: highlight ? "#f59e0b" : "#cbd5e1",
+          "stroke-width": highlight ? 1.8 : 1.1
+        }));
+        const t1 = createSvgEl("text", {
+          x: cx, y: 25, "text-anchor": "middle", "font-size": 12.5, "font-weight": 700, fill: "#0f172a"
+        });
+        t1.textContent = title;
+        const t2 = createSvgEl("text", {
+          x: cx, y: 40, "text-anchor": "middle", "font-size": 10.5, "font-weight": 600,
+          fill: "#475569", "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        t2.textContent = dims;
+        const t3 = createSvgEl("text", {
+          x: cx, y: 52, "text-anchor": "middle", "font-size": 9.3, fill: "#64748b"
+        });
+        t3.textContent = subtitle;
+        g.append(t1, t2, t3);
+        matG.appendChild(g);
+      }
+
+      addMatrixBadge(
+        wX,
+        "Weight Matrix W",
+        `${fmtInt(state.V)} × ${fmtInt(state.N)}`,
+        "Input Embeddings",
+        sel.layer === "hidden"
+      );
+      addMatrixBadge(
+        wpX,
+        "Weight Matrix W'",
+        `${fmtInt(state.N)} × ${fmtInt(state.V)}`,
+        "Context Weights",
+        sel.layer === "output"
+      );
+
+      // 3. Draw Edges: Input -> Hidden
+      const R = LAYOUT.radius;
+      const drawOrderLow = [];
+      const drawOrderHigh = [];
+
+      VOCAB_SAMPLE.forEach((_, i) => {
+        HIDDEN_SAMPLE.forEach((__, j) => {
+          const x1 = LAYOUT.inputX + R + 1;
+          const y1 = LAYOUT.inputY[i];
+          const x2 = LAYOUT.hiddenX - R - 4;
+          const y2 = LAYOUT.hiddenY[j];
+
+          const isFromActiveInput = (i === k);
+          const isToSelectedHidden = (sel.layer === "hidden" && sel.idx === j);
+          const isFromSelectedInput = (sel.layer === "input" && sel.idx === i);
+
+          let stroke = "#94a3b8";
+          let opacity = 0.45;
+          let width = 1.25;
+          let marker = "url(#arrow-base)";
+          let dash = "";
+          let highPriority = false;
+
+          if (sel.layer === "hidden") {
+            if (isFromActiveInput && isToSelectedHidden) {
+              stroke = "#d97706"; // Amber highlight for the exact active weight W_{k,j}!
+              opacity = 1;
+              width = 3.0;
+              marker = "url(#arrow-amber)";
+              highPriority = true;
+            } else if (isToSelectedHidden) {
+              stroke = "#2563eb";
+              opacity = 0.85;
+              width = 2.0;
+              marker = "url(#arrow-blue)";
+              highPriority = true;
+            } else {
+              stroke = "#cbd5e1";
+              opacity = 0.22;
+              width = 1.0;
+              marker = "url(#arrow-muted)";
+            }
+          } else if (isFromActiveInput) {
+            stroke = "#16a34a";
+            opacity = 0.9;
+            width = 2.1;
+            marker = "url(#arrow-green)";
+            highPriority = true;
+          } else if (isFromSelectedInput) {
+            stroke = "#16a34a";
+            opacity = 0.5;
+            width = 1.5;
+            marker = "url(#arrow-green)";
+          } else {
+            stroke = "#cbd5e1";
+            opacity = 0.28;
+            width = 1.0;
+            marker = "url(#arrow-muted)";
+          }
+
+          const line = createSvgEl("line", {
+            x1, y1, x2, y2,
+            stroke, "stroke-opacity": opacity, "stroke-width": width,
+            "marker-end": marker,
+            class: "edge-line"
+          });
+          if (dash) line.setAttribute("stroke-dasharray", dash);
+
+          (highPriority ? drawOrderHigh : drawOrderLow).push(line);
+        });
+      });
+
+      // 4. Draw Edges: Hidden -> Output
+      HIDDEN_SAMPLE.forEach((_, j) => {
+        VOCAB_SAMPLE.forEach((__, c) => {
+          const x1 = LAYOUT.hiddenX + R + 1;
+          const y1 = LAYOUT.hiddenY[j];
+          const x2 = LAYOUT.outputX - R - 4;
+          const y2 = LAYOUT.outputY[c];
+
+          const isFromSelectedHidden = (sel.layer === "hidden" && sel.idx === j);
+          const isToSelectedOutput = (sel.layer === "output" && sel.idx === c);
+
+          let stroke = "#94a3b8";
+          let opacity = 0.38;
+          let width = 1.2;
+          let marker = "url(#arrow-base)";
+          let highPriority = false;
+
+          if (isToSelectedOutput) {
+            stroke = "#9333ea";
+            opacity = 0.92;
+            width = 2.2;
+            marker = "url(#arrow-purple)";
+            highPriority = true;
+          } else if (isFromSelectedHidden) {
+            stroke = "#2563eb";
+            opacity = 0.72;
+            width = 1.7;
+            marker = "url(#arrow-blue)";
+            highPriority = true;
+          } else {
+            stroke = "#cbd5e1";
+            opacity = 0.42;
+            width = 1.1;
+            marker = "url(#arrow-muted)";
+          }
+
+          const line = createSvgEl("line", {
+            x1, y1, x2, y2,
+            stroke, "stroke-opacity": opacity, "stroke-width": width,
+            "marker-end": marker,
+            class: "edge-line"
+          });
+          (highPriority ? drawOrderHigh : drawOrderLow).push(line);
+        });
+      });
+
+      drawOrderLow.forEach(el => edgeG.appendChild(el));
+      drawOrderHigh.forEach(el => edgeG.appendChild(el));
+
+      // Active Weight Callout on the highlighted edge when a hidden neuron is selected
+      if (sel.layer === "hidden") {
+        const j = sel.idx;
+        const x1 = LAYOUT.inputX + R;
+        const y1 = LAYOUT.inputY[k];
+        const x2 = LAYOUT.hiddenX - R;
+        const y2 = LAYOUT.hiddenY[j];
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const wVal = W_SAMPLE[k][j];
+        const posK = VOCAB_SAMPLE[k].posLabel;
+        const posJ = HIDDEN_SAMPLE[j].posLabel;
+
+        const g = createSvgEl("g");
+        g.appendChild(createSvgEl("rect", {
+          x: mx - 46, y: my - 13, width: 92, height: 24, rx: 6,
+          fill: "#fffbeb", stroke: "#f59e0b", "stroke-width": 1.6
+        }));
+        const txt = createSvgEl("text", {
+          x: mx, y: my + 3, "text-anchor": "middle", "font-size": 11, "font-weight": 700,
+          fill: "#92400e", "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        txt.textContent = `W[${posK},${posJ}] = ${fmtNum(wVal)}`;
+        g.appendChild(txt);
+        calloutG.appendChild(g);
+      }
+
+      // 5. Draw Neurons — Input Layer
+      VOCAB_SAMPLE.forEach((item, i) => {
+        const cx = LAYOUT.inputX;
+        const cy = LAYOUT.inputY[i];
+        const isActive = (i === k);
+        const isSelected = (sel.layer === "input" && sel.idx === i);
+
+        const g = createSvgEl("g", { class: "neuron-group" });
+        g.addEventListener("click", () => {
+          state.activeInputIdx = i;
+          state.selectedNeuron = { layer: "input", idx: i };
+          renderAll();
+        });
+
+        // Selection halo
+        if (isSelected) {
+          g.appendChild(createSvgEl("circle", {
+            cx, cy, r: R + 5, fill: "none", stroke: "#16a34a", "stroke-width": 2, "stroke-dasharray": "4 3"
+          }));
+        }
+
+        // Main circle
+        g.appendChild(createSvgEl("circle", {
+          cx, cy, r: R,
+          fill: isActive ? "#16a34a" : "#ffffff",
+          stroke: "#16a34a",
+          "stroke-width": isActive ? 2.6 : 2,
+          class: "neuron-circle"
+        }));
+
+        // Value inside neuron (1 or 0)
+        const valTxt = createSvgEl("text", {
+          x: cx, y: cy + 5, "text-anchor": "middle",
+          "font-size": 15, "font-weight": 750,
+          fill: isActive ? "#ffffff" : "#64748b",
+          "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        valTxt.textContent = isActive ? "1" : "0";
+        g.appendChild(valTxt);
+
+        // Word & symbol label to the left
+        const lbl = createSvgEl("text", {
+          x: cx - R - 10, y: cy - 2, "text-anchor": "end",
+          "font-size": 12.5, "font-weight": isActive ? 750 : 600,
+          fill: isActive ? "#15803d" : "#334155"
+        });
+        lbl.textContent = `"${item.word}"`;
+
+        const sym = createSvgEl("text", {
+          x: cx - R - 10, y: cy + 12, "text-anchor": "end",
+          "font-size": 10.5, fill: "#64748b",
+          "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        sym.textContent = item.symbol;
+
+        g.append(lbl, sym);
+        nodeG.appendChild(g);
+      });
+
+      // Input ellipsis (...)
+      drawVerticalEllipsis(nodeG, LAYOUT.inputX, LAYOUT.inputEllipsisY, "#16a34a");
+
+      // 6. Draw Neurons — Hidden Layer
+      HIDDEN_SAMPLE.forEach((item, j) => {
+        const cx = LAYOUT.hiddenX;
+        const cy = LAYOUT.hiddenY[j];
+        const isSelected = (sel.layer === "hidden" && sel.idx === j);
+        const val = h[j];
+
+        const g = createSvgEl("g", { class: "neuron-group" });
+        g.addEventListener("click", () => {
+          state.selectedNeuron = { layer: "hidden", idx: j };
+          renderAll();
+        });
+
+        if (isSelected) {
+          g.appendChild(createSvgEl("circle", {
+            cx, cy, r: R + 6, fill: "none", stroke: "#2563eb", "stroke-width": 2.2, "stroke-dasharray": "4 3"
+          }));
+        }
+
+        g.appendChild(createSvgEl("circle", {
+          cx, cy, r: R,
+          fill: isSelected ? "#2563eb" : "#ffffff",
+          stroke: "#2563eb",
+          "stroke-width": isSelected ? 2.8 : 2,
+          class: "neuron-circle"
+        }));
+
+        // Symbol & value inside hidden neuron
+        const symTxt = createSvgEl("text", {
+          x: cx, y: cy - 3, "text-anchor": "middle",
+          "font-size": 11.5, "font-weight": 750,
+          fill: isSelected ? "#dbeafe" : "#1d4ed8",
+          "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        symTxt.textContent = item.symbol;
+
+        const valTxt = createSvgEl("text", {
+          x: cx, y: cy + 12, "text-anchor": "middle",
+          "font-size": 11, "font-weight": 700,
+          fill: isSelected ? "#ffffff" : "#0f172a",
+          "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        valTxt.textContent = fmtNum(val);
+
+        g.append(symTxt, valTxt);
+        nodeG.appendChild(g);
+      });
+
+      // Hidden ellipsis (...)
+      drawVerticalEllipsis(nodeG, LAYOUT.hiddenX, LAYOUT.hiddenEllipsisY, "#2563eb");
+
+      // 7. Draw Neurons — Output Layer
+      VOCAB_SAMPLE.forEach((item, c) => {
+        const cx = LAYOUT.outputX;
+        const cy = LAYOUT.outputY[c];
+        const isSelected = (sel.layer === "output" && sel.idx === c);
+        const prob = probs[c];
+        const pct = (prob * 100).toFixed(1) + "%";
+        const isTopContext = prob === Math.max(...probs);
+
+        const g = createSvgEl("g", { class: "neuron-group" });
+        g.addEventListener("click", () => {
+          state.selectedNeuron = { layer: "output", idx: c };
+          renderAll();
+        });
+
+        if (isSelected) {
+          g.appendChild(createSvgEl("circle", {
+            cx, cy, r: R + 5, fill: "none", stroke: "#9333ea", "stroke-width": 2, "stroke-dasharray": "4 3"
+          }));
+        }
+
+        g.appendChild(createSvgEl("circle", {
+          cx, cy, r: R,
+          fill: isSelected ? "#9333ea" : (isTopContext ? "#f3e8ff" : "#ffffff"),
+          stroke: "#9333ea",
+          "stroke-width": isSelected || isTopContext ? 2.6 : 2,
+          class: "neuron-circle"
+        }));
+
+        const valTxt = createSvgEl("text", {
+          x: cx, y: cy + 4, "text-anchor": "middle",
+          "font-size": 11, "font-weight": 750,
+          fill: isSelected ? "#ffffff" : "#6b21a8",
+          "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        valTxt.textContent = pct;
+        g.appendChild(valTxt);
+
+        // Word label & mini probability bar to the right
+        const lbl = createSvgEl("text", {
+          x: cx + R + 10, y: cy - 3, "text-anchor": "start",
+          "font-size": 12.5, "font-weight": isTopContext ? 750 : 600,
+          fill: isTopContext ? "#7e22ce" : "#334155"
+        });
+        lbl.textContent = `"${item.word}"`;
+
+        // Mini bar track
+        g.appendChild(createSvgEl("rect", {
+          x: cx + R + 10, y: cy + 5, width: 58, height: 6, rx: 3, fill: "#e2e8f0"
+        }));
+        g.appendChild(createSvgEl("rect", {
+          x: cx + R + 10, y: cy + 5, width: Math.max(4, Math.min(58, prob * 145)), height: 6, rx: 3,
+          fill: isTopContext ? "#9333ea" : "#c084fc"
+        }));
+
+        g.appendChild(lbl);
+        nodeG.appendChild(g);
+      });
+
+      // Output ellipsis (...)
+      drawVerticalEllipsis(nodeG, LAYOUT.outputX, LAYOUT.outputEllipsisY, "#9333ea");
+
+      // 8. Layer Titles & Size Badges at Bottom
+      const layersMeta = [
+        {
+          x: LAYOUT.inputX,
+          name: "Input Layer",
+          size: `V = ${fmtInt(state.V)} neurons`,
+          sub: "One-hot center word",
+          color: "#15803d"
+        },
+        {
+          x: LAYOUT.hiddenX,
+          name: "Hidden Layer",
+          size: `N = ${fmtInt(state.N)} neurons`,
+          sub: "Linear (Word Embedding)",
+          color: "#1d4ed8"
+        },
+        {
+          x: LAYOUT.outputX,
+          name: "Output Layer",
+          size: `V = ${fmtInt(state.V)} neurons`,
+          sub: "Softmax context probs",
+          color: "#7e22ce"
+        }
+      ];
+
+      layersMeta.forEach(m => {
+        const t1 = createSvgEl("text", {
+          x: m.x, y: 472, "text-anchor": "middle", "font-size": 14.5, "font-weight": 750, fill: m.color
+        });
+        t1.textContent = m.name;
+
+        const t2 = createSvgEl("text", {
+          x: m.x, y: 491, "text-anchor": "middle", "font-size": 12, "font-weight": 700,
+          fill: "#0f172a", "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
+        });
+        t2.textContent = m.size;
+
+        const t3 = createSvgEl("text", {
+          x: m.x, y: 507, "text-anchor": "middle", "font-size": 10.8, fill: "#64748b"
+        });
+        t3.textContent = m.sub;
+
+        annG.append(t1, t2, t3);
+      });
+    }
+
+    function drawVerticalEllipsis(parent, cx, cy, color) {
+      [-11, 0, 11].forEach(dy => {
+        parent.appendChild(createSvgEl("circle", {
+          cx, cy: cy + dy, r: 2.8, fill: color, opacity: 0.75
+        }));
+      });
+    }
+
+    // =========================================================================
+    // Render Neuron Formula & Parameter Inspector
+    // =========================================================================
+    function renderInspector() {
+      const { h, logits, probs } = computeForwardPass();
+      const sel = state.selectedNeuron;
+      const k = state.activeInputIdx;
+      const activeWord = VOCAB_SAMPLE[k];
+      const badge = document.getElementById("inspector-badge");
+      const body = document.getElementById("inspector-body");
+
+      if (sel.layer === "hidden") {
+        const j = sel.idx;
+        const hItem = HIDDEN_SAMPLE[j];
+        const val = h[j];
+        const jLabel = hItem.posLabel;
+        const kLabel = activeWord.posLabel;
+
+        badge.textContent = "Hidden Layer Neuron";
+
+        // Build expanded terms for the 5 visible input neurons
+        const expandedTerms = VOCAB_SAMPLE.map((inp, i) => {
+          const w = W_SAMPLE[i][j];
+          const xVal = i === k ? 1 : 0;
+          const isAct = i === k;
+          const termStr = `(${fmtNum(w)})·${xVal}`;
+          return isAct
+            ? `<span class="f-active">${termStr}</span>`
+            : `<span class="f-zero">${termStr}</span>`;
+        });
+        const pluggedLine =
+          `${expandedTerms[0]} + ${expandedTerms[1]} + ${expandedTerms[2]} + ${expandedTerms[3]} + <span class="f-muted">…</span> + ${expandedTerms[4]}`;
+
+        body.innerHTML = `
+          <div class="selected-header layer-hidden">
+            <div>
+              <div class="selected-title" style="color:var(--hidden-color)">Hidden Neuron ${hItem.symbol}</div>
+              <div class="selected-sub">Dimension ${jLabel} of ${fmtInt(state.N)} in the word embedding</div>
+            </div>
+            <div class="value-chip" style="color:var(--hidden-color)">${hItem.symbol} = ${fmtNum(val)}</div>
+          </div>
+
+          <div>
+            <div class="section-title">General Neuron Formula (Linear — No Activation)</div>
+            <div class="formula-box">
+              <div><span class="f-hidden">${hItem.symbol}</span> = Σ<sub>i=1..${fmtInt(state.V)}</sub> <span class="f-accent">W<sub>i,${jLabel}</sub></span> · <span class="f-active">x<sub>i</sub></span></div>
+              <div class="f-muted">&nbsp;&nbsp;&nbsp;= W<sub>1,${jLabel}</sub>·x₁ + W<sub>2,${jLabel}</sub>·x₂ + … + W<sub>${fmtInt(state.V)},${jLabel}</sub>·x<sub>V</sub></div>
+              <div class="formula-divider"></div>
+              <div class="f-muted">// Plugging in center word "${activeWord.word}" (${activeWord.symbol} = 1, all other x<sub>i</sub> = 0):</div>
+              <div><span class="f-hidden">${hItem.symbol}</span> = ${pluggedLine}</div>
+              <div><span class="f-hidden">${hItem.symbol}</span> = <span class="f-accent">W<sub>${kLabel},${jLabel}</sub></span> · <span class="f-active">1</span> = <span class="f-hidden">${fmtNum(val)}</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Parameters &amp; Dimensions</div>
+            <div class="param-list">
+              <div class="param-item">
+                <span class="param-sym">x ∈ {0,1}<sup>V</sup></span>
+                <span class="param-desc">One-hot input vector of size <strong>${fmtInt(state.V)}</strong>. Only <strong>${activeWord.symbol} = 1</strong> ("${activeWord.word}").</span>
+              </div>
+              <div class="param-item">
+                <span class="param-sym">W<sub>i,${jLabel}</sub></span>
+                <span class="param-desc">Weight from input word <em>i</em> to hidden neuron <strong>${hItem.symbol}</strong>. Part of matrix <strong>W</strong> (${fmtInt(state.V)} × ${fmtInt(state.N)}).</span>
+              </div>
+              <div class="param-item">
+                <span class="param-sym">W<sub>${kLabel},${jLabel}</sub></span>
+                <span class="param-desc">The <strong>only surviving weight</strong> (= ${fmtNum(val)}): entry (${kLabel}, ${jLabel}) of <strong>W</strong>.</span>
+              </div>
+              <div class="param-item">
+                <span class="param-sym">b = 0</span>
+                <span class="param-desc">Skip-gram uses <strong>no bias</strong> and <strong>no non-linear activation</strong> (no ReLU/sigmoid) in the hidden layer.</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (sel.layer === "input") {
+        const i = sel.idx;
+        const inp = VOCAB_SAMPLE[i];
+        const isActive = (i === k);
+
+        badge.textContent = "Input Layer Neuron";
+
+        body.innerHTML = `
+          <div class="selected-header layer-input">
+            <div>
+              <div class="selected-title" style="color:var(--input-color)">Input Neuron ${inp.symbol} ("${inp.word}")</div>
+              <div class="selected-sub">Vocabulary index ${inp.posLabel} of ${fmtInt(state.V)}</div>
+            </div>
+            <div class="value-chip" style="color:var(--input-color)">${inp.symbol} = ${isActive ? 1 : 0}</div>
+          </div>
+
+          <div>
+            <div class="section-title">One-Hot Encoding</div>
+            <div class="formula-box">
+              <div><span class="f-active">x</span> = [ ${VOCAB_SAMPLE.map((w, idx) => idx === k ? `<span class="f-active">1</span>` : `<span class="f-muted">0</span>`).slice(0, 4).join(", ")}, <span class="f-muted">…,</span> ${k === 4 ? `<span class="f-active">1</span>` : `<span class="f-muted">0</span>`} ]<sup>⊤</sup></div>
+              <div class="formula-divider"></div>
+              <div class="f-muted">// Row ${inp.posLabel} of W (selected embedding for "${inp.word}"):</div>
+              <div><span class="f-hidden">v<sub>"${inp.word}"</sub></span> = [ ${W_SAMPLE[i].map(v => `<span class="f-hidden">${fmtNum(v)}</span>`).slice(0, 3).join(", ")}, <span class="f-muted">…,</span> <span class="f-hidden">${fmtNum(W_SAMPLE[i][3])}</span> ] ∈ ℝ<sup>${fmtInt(state.N)}</sup></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Parameters &amp; Dimensions</div>
+            <div class="param-list">
+              <div class="param-item">
+                <span class="param-sym">Size V</span>
+                <span class="param-desc">One input neuron per unique word in the vocabulary (<strong>${fmtInt(state.V)}</strong> neurons).</span>
+              </div>
+              <div class="param-item">
+                <span class="param-sym">Outgoing</span>
+                <span class="param-desc">Connects to all <strong>${fmtInt(state.N)}</strong> hidden neurons via row ${inp.posLabel} of <strong>W</strong>.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="insight-callout">
+            <strong>Try clicking a blue Hidden Layer neuron</strong> (e.g. <code>h₂</code>) to see how this one-hot vector simplifies the weighted sum into a single weight lookup!
+          </div>
+        `;
+      } else {
+        // Output layer neuron
+        const c = sel.idx;
+        const out = VOCAB_SAMPLE[c];
+        const logit = logits[c];
+        const prob = probs[c];
+        const cLabel = out.posLabel;
+
+        badge.textContent = "Output Layer Neuron";
+
+        const dotTerms = HIDDEN_SAMPLE.map((hj, j) => {
+          return `<span class="f-output">(${fmtNum(W_PRIME_SAMPLE[j][c])})</span>·<span class="f-hidden">(${fmtNum(h[j])})</span>`;
+        });
+
+        body.innerHTML = `
+          <div class="selected-header layer-output">
+            <div>
+              <div class="selected-title" style="color:var(--output-color)">Output Neuron ${out.outSymbol} ("${out.word}")</div>
+              <div class="selected-sub">Predicted P("${out.word}" | "${activeWord.word}")</div>
+            </div>
+            <div class="value-chip" style="color:var(--output-color)">${(prob * 100).toFixed(1)}%</div>
+          </div>
+
+          <div>
+            <div class="section-title">Score (Dot Product) &amp; Softmax Formula</div>
+            <div class="formula-box">
+              <div><span class="f-output">z<sub>${cLabel}</sub></span> = Σ<sub>j=1..${fmtInt(state.N)}</sub> <span class="f-output">W'<sub>j,${cLabel}</sub></span> · <span class="f-hidden">h<sub>j</sub></span> = u<sub>"${out.word}"</sub> · v<sub>"${activeWord.word}"</sub></div>
+              <div class="f-muted">&nbsp;&nbsp;&nbsp;= ${dotTerms[0]} + ${dotTerms[1]} + ${dotTerms[2]} + … + ${dotTerms[3]}</div>
+              <div><span class="f-output">z<sub>${cLabel}</sub></span> ≈ <span class="f-output">${fmtNum(logit)}</span></div>
+              <div class="formula-divider"></div>
+              <div><span class="f-output">${out.outSymbol}</span> = exp(z<sub>${cLabel}</sub>) / Σ<sub>m=1..${fmtInt(state.V)}</sub> exp(z<sub>m</sub>) = <span class="f-output">${(prob * 100).toFixed(1)}%</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Parameters &amp; Dimensions</div>
+            <div class="param-list">
+              <div class="param-item">
+                <span class="param-sym">W'<sub>j,${cLabel}</sub></span>
+                <span class="param-desc">Column ${cLabel} of <strong>W'</strong> (${fmtInt(state.N)} × ${fmtInt(state.V)}) — the context vector <strong>u<sub>"${out.word}"</sub></strong>.</span>
+              </div>
+              <div class="param-item">
+                <span class="param-sym">Softmax</span>
+                <span class="param-desc">Normalizes all <strong>${fmtInt(state.V)}</strong> output scores into a probability distribution summing to 100%.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="insight-callout">
+            <strong>Why dot product works:</strong> If "${out.word}" often appears near "${activeWord.word}" in training text, backpropagation aligns their vectors so <code>u · v</code> is large — pushing this probability up!
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // Render All & Event Listeners
+    // =========================================================================
+    function renderAll() {
+      renderSummary();
+      renderWordButtons();
+      renderDiagram();
+      renderInspector();
+    }
+
+    document.getElementById("vocab-select").addEventListener("change", (e) => {
+      state.V = Number(e.target.value);
+      renderAll();
+    });
+
+    document.getElementById("embed-select").addEventListener("change", (e) => {
+      state.N = Number(e.target.value);
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
