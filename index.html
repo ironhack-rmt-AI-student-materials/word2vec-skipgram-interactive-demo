@@ -202,7 +202,7 @@
     /* Main Grid */
     .main-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(350px, 1fr);
+      grid-template-columns: minmax(0, 1.9fr) minmax(340px, 1fr);
       gap: 22px;
       align-items: start;
     }
@@ -750,7 +750,7 @@
       // 1. Subtle Layer Columns (very light warm paper guides, no loud pastel boxes)
       const cols = [
         { x: LAYOUT.inputX - 72, w: 144 },
-        { x: LAYOUT.hiddenX - 58, w: 116 },
+        { x: LAYOUT.hiddenX - 72, w: 144 },
         { x: LAYOUT.outputX - 72, w: 144 }
       ];
       cols.forEach(c => {
@@ -767,22 +767,22 @@
       function addMatrixBadge(cx, title, dims, subtitle, highlight) {
         const g = createSvgEl("g");
         g.appendChild(createSvgEl("rect", {
-          x: cx - 64, y: 8, width: 128, height: 48, rx: 5,
+          x: cx - 76, y: 4, width: 152, height: 58, rx: 5,
           fill: highlight ? "#fbf6e9" : "#ffffff",
           stroke: highlight ? "#c9a65b" : "#d8d1c5",
           "stroke-width": highlight ? 1.5 : 1
         }));
         const t1 = createSvgEl("text", {
-          x: cx, y: 25, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#1c1917"
+          x: cx, y: 23, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: "#1c1917"
         });
         t1.textContent = title;
         const t2 = createSvgEl("text", {
-          x: cx, y: 40, "text-anchor": "middle", "font-size": 10.5, "font-weight": 600,
+          x: cx, y: 40, "text-anchor": "middle", "font-size": 12.5, "font-weight": 600,
           fill: "#57534e", "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
         t2.textContent = dims;
         const t3 = createSvgEl("text", {
-          x: cx, y: 52, "text-anchor": "middle", "font-size": 9.3, fill: "#78716c"
+          x: cx, y: 55, "text-anchor": "middle", "font-size": 11, fill: "#78716c"
         });
         t3.textContent = subtitle;
         g.append(t1, t2, t3);
@@ -940,11 +940,11 @@
 
         const g = createSvgEl("g");
         g.appendChild(createSvgEl("rect", {
-          x: mx - 46, y: my - 12, width: 92, height: 23, rx: 4,
+          x: mx - 58, y: my - 14, width: 116, height: 27, rx: 4,
           fill: "#fbf6e9", stroke: "#c9a65b", "stroke-width": 1.4
         }));
         const txt = createSvgEl("text", {
-          x: mx, y: my + 3, "text-anchor": "middle", "font-size": 10.8, "font-weight": 600,
+          x: mx, y: my + 4, "text-anchor": "middle", "font-size": 12.5, "font-weight": 600,
           fill: "#713f12", "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
         txt.textContent = `W[${posK},${posJ}] = ${fmtNum(wVal)}`;
@@ -985,7 +985,7 @@
         // Value inside neuron (1 or 0)
         const valTxt = createSvgEl("text", {
           x: cx, y: cy + 5, "text-anchor": "middle",
-          "font-size": 14.5, "font-weight": 600,
+          "font-size": 16, "font-weight": 600,
           fill: isActive ? "#ffffff" : "#78716c",
           "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
@@ -995,14 +995,14 @@
         // Word & symbol label to the left
         const lbl = createSvgEl("text", {
           x: cx - R - 10, y: cy - 2, "text-anchor": "end",
-          "font-size": 12.5, "font-weight": isActive ? 700 : 500,
+          "font-size": 14, "font-weight": isActive ? 700 : 500,
           fill: isActive ? "#23543b" : "#44403c"
         });
         lbl.textContent = `"${item.word}"`;
 
         const sym = createSvgEl("text", {
           x: cx - R - 10, y: cy + 12, "text-anchor": "end",
-          "font-size": 10.5, fill: "#78716c",
+          "font-size": 12, fill: "#78716c",
           "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
         sym.textContent = item.symbol;
@@ -1044,7 +1044,7 @@
         // Symbol & value inside hidden neuron
         const symTxt = createSvgEl("text", {
           x: cx, y: cy - 3, "text-anchor": "middle",
-          "font-size": 11.2, "font-weight": 600,
+          "font-size": 13, "font-weight": 600,
           fill: isSelected ? "#d6e4ef" : "#2c5270",
           "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
@@ -1052,7 +1052,7 @@
 
         const valTxt = createSvgEl("text", {
           x: cx, y: cy + 12, "text-anchor": "middle",
-          "font-size": 11, "font-weight": 600,
+          "font-size": 12.5, "font-weight": 600,
           fill: isSelected ? "#ffffff" : "#1c1917",
           "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
@@ -1096,7 +1096,7 @@
 
         const valTxt = createSvgEl("text", {
           x: cx, y: cy + 4, "text-anchor": "middle",
-          "font-size": 10.8, "font-weight": 600,
+          "font-size": 12, "font-weight": 600,
           fill: isSelected ? "#ffffff" : "#7c3624",
           "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
@@ -1106,7 +1106,7 @@
         // Word label & mini probability bar to the right
         const lbl = createSvgEl("text", {
           x: cx + R + 10, y: cy - 3, "text-anchor": "start",
-          "font-size": 12.5, "font-weight": isTopContext ? 700 : 500,
+          "font-size": 14, "font-weight": isTopContext ? 700 : 500,
           fill: isTopContext ? "#7c3624" : "#44403c"
         });
         lbl.textContent = `"${item.word}"`;
@@ -1154,19 +1154,19 @@
 
       layersMeta.forEach(m => {
         const t1 = createSvgEl("text", {
-          x: m.x, y: 472, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: m.color,
+          x: m.x, y: 472, "text-anchor": "middle", "font-size": 16, "font-weight": 600, fill: m.color,
           "font-family": '"Iowan Old Style", "Palatino Linotype", Georgia, serif'
         });
         t1.textContent = m.name;
 
         const t2 = createSvgEl("text", {
-          x: m.x, y: 491, "text-anchor": "middle", "font-size": 11.8, "font-weight": 600,
+          x: m.x, y: 491, "text-anchor": "middle", "font-size": 13, "font-weight": 600,
           fill: "#1c1917", "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace"
         });
         t2.textContent = m.size;
 
         const t3 = createSvgEl("text", {
-          x: m.x, y: 507, "text-anchor": "middle", "font-size": 10.6, fill: "#78716c"
+          x: m.x, y: 507, "text-anchor": "middle", "font-size": 12, fill: "#78716c"
         });
         t3.textContent = m.sub;
 
